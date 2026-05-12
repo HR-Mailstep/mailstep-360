@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kalibrace 360° — Mailstep 2026</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --ink:#1a1a2e;--ink2:#444;--ink3:#888;
+  --bg:#f8f7f4;--card:#fff;
+  --brd:#e0deda;--brd2:#ccc;
+  --green:#2e7d32;--green-bg:#e8f5e9;
+  --yellow:#b45309;--yellow-bg:#fff8e1;
+  --red:#c62828;--red-bg:#fdecea;
+  --blue:#0C447C;--blue-bg:#E6F1FB;
+  --r:10px;
+}
+body{font-family:'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+h1{font-size:20px;font-weight:600}
+
+/* NAV */
+.nav{background:var(--ink);color:#fff;padding:14px 24px;display:flex;align-items:center;justify-content:space-between}
+.nav-logo{font-size:18px;font-weight:300;letter-spacing:.5px}
+.nav-logo b{color:#e8734a;font-weight:400;font-style:italic}
+.nav-sub{font-size:12px;opacity:.55}
+
+/* MAIN */
+.main{max-width:1100px;margin:0 auto;padding:24px}
+
+/* SUMMARY CARDS */
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}
+.card{background:var(--card);border:1.5px solid var(--brd);border-radius:var(--r);padding:14px 16px;cursor:pointer;transition:all .15s;user-select:none}
+.card:hover{box-shadow:0 2px 12px rgba(0,0,0,.08)}
+.card.active-all{border-color:var(--ink);border-width:2px}
+.card.active-g{border-color:var(--green);border-width:2px}
+.card.active-y{border-color:#f59e0b;border-width:2px}
+.card.active-r{border-color:var(--red);border-width:2px}
+.card-num{font-size:30px;font-weight:600;line-height:1}
+.gn{color:var(--green)}.yn{color:#f59e0b}.rn{color:var(--red)}
+.card-lbl{font-size:12px;color:var(--ink3);margin-top:5px}
+.card-pct{font-size:12px;font-weight:600;margin-top:4px}
+
+/* DIST BAR */
+.distbar{height:10px;border-radius:5px;overflow:hidden;display:flex;margin-bottom:16px;border:1px solid var(--brd)}
+.ds{height:100%;transition:width .5s}
+
+/* CHANGES BANNER */
+.banner{background:var(--blue-bg);border:1px solid #b3d4f0;border-radius:8px;padding:9px 14px;font-size:13px;color:var(--blue);margin-bottom:12px;display:none;align-items:center;gap:8px}
+.banner.show{display:flex}
+
+/* FILTERS */
+.filters{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.fl{font-size:12px;color:var(--ink3)}
+input[type=text],select{padding:7px 10px;border:1.5px solid var(--brd2);border-radius:7px;font-size:13px;font-family:inherit;background:#fff;color:var(--ink);outline:none}
+input[type=text]{width:180px}
+input[type=text]:focus,select:focus{border-color:var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 14px;border:1.5px solid var(--brd2);border-radius:7px;background:#fff;font-size:13px;cursor:pointer;font-family:inherit;color:var(--ink);transition:all .15s}
+.btn:hover{background:var(--bg)}
+.btn-p{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn-p:hover{opacity:.85}
+
+.note{font-size:12px;color:var(--ink3);margin-bottom:10px}
+
+/* TABLE */
+.tw{background:var(--card);border:1.5px solid var(--brd);border-radius:var(--r);overflow:hidden;margin-bottom:12px}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th{font-size:11px;font-weight:600;color:var(--ink3);text-align:left;padding:9px 12px;border-bottom:1.5px solid var(--brd);background:var(--bg);text-transform:uppercase;letter-spacing:.5px;cursor:pointer;user-select:none}
+th:hover{color:var(--ink)}
+td{padding:8px 12px;border-bottom:1px solid var(--brd);font-size:13px;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafaf8}
+th:nth-child(1),td:nth-child(1){width:20%}
+th:nth-child(2),td:nth-child(2){width:18%}
+th:nth-child(3),td:nth-child(3){width:10%}
+th:nth-child(4),td:nth-child(4){width:9%}
+th:nth-child(5),td:nth-child(5){width:13%}
+th:nth-child(6),td:nth-child(6){width:14%}
+th:nth-child(7),td:nth-child(7){width:16%}
+
+.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:500;border:none;font-family:inherit;cursor:pointer}
+.pg{background:var(--green-bg);color:var(--green)}
+.py{background:var(--yellow-bg);color:var(--yellow)}
+.pr{background:var(--red-bg);color:var(--red)}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.dg{background:var(--green)}.dy{background:#f59e0b}.dr{background:var(--red)}
+.bar-w{width:50px;height:5px;background:#eee;border-radius:3px;display:inline-block;vertical-align:middle;margin-right:5px;overflow:hidden}
+.bar-f{height:5px;border-radius:3px}
+.chbadge{font-size:10px;padding:1px 6px;border-radius:10px;background:var(--blue-bg);color:var(--blue);margin-left:5px;font-weight:500}
+.lvl-badge{font-size:10px;padding:2px 7px;border-radius:20px;background:var(--bg);color:var(--ink3)}
+
+/* PAGER */
+.pager{display:flex;align-items:center;gap:8px;justify-content:flex-end;font-size:12px;color:var(--ink3);margin-bottom:24px}
+.pbtn{padding:5px 12px;border:1.5px solid var(--brd2);border-radius:7px;background:#fff;font-size:12px;cursor:pointer;font-family:inherit;color:var(--ink)}
+.pbtn:hover{background:var(--bg)}
+.pbtn:disabled{opacity:.35;cursor:default}
+
+/* MODAL */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100;align-items:center;justify-content:center}
+.overlay.open{display:flex}
+.modal{background:#fff;border-radius:var(--r);border:1.5px solid var(--brd);padding:24px;width:360px;max-width:94vw;box-shadow:0 8px 40px rgba(0,0,0,.18)}
+.modal-title{font-size:16px;font-weight:600;margin-bottom:16px}
+.ml{font-size:12px;color:var(--ink3);margin-bottom:6px;margin-top:12px}
+.mpills{display:flex;gap:7px}
+.mp{padding:7px 16px;border-radius:20px;border:1.5px solid var(--brd2);font-size:13px;cursor:pointer;background:#fff;font-family:inherit;color:var(--ink);transition:all .15s}
+.mp:hover{border-color:var(--ink)}
+.mp.sg{background:var(--green-bg);color:var(--green);border-color:var(--green)}
+.mp.sy{background:var(--yellow-bg);color:var(--yellow);border-color:#f59e0b}
+.mp.sr{background:var(--red-bg);color:var(--red);border-color:var(--red)}
+textarea{width:100%;padding:9px 11px;border:1.5px solid var(--brd2);border-radius:7px;font-size:13px;font-family:inherit;color:var(--ink);resize:vertical;min-height:64px;outline:none;margin-top:4px}
+textarea:focus{border-color:var(--ink)}
+.mac{display:flex;gap:8px;margin-top:14px;justify-content:flex-end}
+
+/* SUMMARY SECTION */
+.by-dept{margin-top:24px}
+.by-dept h2{font-size:15px;font-weight:600;margin-bottom:12px}
+.dept-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--brd)}
+.dept-row:last-child{border-bottom:none}
+.dept-name{width:200px;font-size:13px;font-weight:500}
+.dept-bar-wrap{flex:1;display:flex;gap:3px;height:18px}
+.dept-seg{height:18px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;font-weight:600;min-width:4px;transition:width .4s}
+.dept-nums{display:flex;gap:12px;width:140px;justify-content:flex-end;font-size:12px}
+.dept-num{font-weight:600}
+</style>
+</head>
+<body>
+
+<div class="nav">
+  <div>
+    <div class="nav-logo">Mailstep <b>360°</b></div>
+    <div class="nav-sub">Kalibrační přehled — cyklus 2026</div>
+  </div>
+  <div style="display:flex;gap:8px">
+    <button class="btn" onclick="doExport()">⬇ Export CSV</button>
+    <button class="btn btn-p" onclick="printReport()">🖨 Tisknout / PDF</button>
+  </div>
+</div>
+
+<div class="main">
+
+<div class="cards">
+  <div class="card active-all" id="c-all" onclick="flt('all')">
+    <div class="card-num" id="n-all">—</div>
+    <div class="card-lbl">Celkem zaměstnanců</div>
+    <div class="card-pct" style="color:var(--ink3)">všechny semafory</div>
+  </div>
+  <div class="card" id="c-green" onclick="flt('green')">
+    <div class="card-num gn" id="n-g">—</div>
+    <div class="card-lbl"><span class="dot dg"></span> Zelená</div>
+    <div class="card-pct gn" id="p-g">—</div>
+  </div>
+  <div class="card" id="c-yellow" onclick="flt('yellow')">
+    <div class="card-num yn" id="n-y">—</div>
+    <div class="card-lbl"><span class="dot dy"></span> Žlutá / Oranžová</div>
+    <div class="card-pct yn" id="p-y">—</div>
+  </div>
+  <div class="card" id="c-red" onclick="flt('red')">
+    <div class="card-num rn" id="n-r">—</div>
+    <div class="card-lbl"><span class="dot dr"></span> Červená</div>
+    <div class="card-pct rn" id="p-r">—</div>
+  </div>
+</div>
+
+<div class="distbar">
+  <div class="ds" id="dg" style="background:var(--green)"></div>
+  <div class="ds" id="dy" style="background:#f59e0b"></div>
+  <div class="ds" id="dr" style="background:#E24B4A"></div>
+</div>
+
+<div class="banner" id="banner">ℹ️ <span id="banner-txt"></span></div>
+
+<div class="filters">
+  <span class="fl">Filtr:</span>
+  <input type="text" id="srch" placeholder="Hledat jméno..." oninput="render()">
+  <select id="fdept" onchange="render()">
+    <option value="">Všechna oddělení</option>
+    <option>IT</option><option>Customer Relations</option><option>OPS</option>
+    <option>Finance</option><option>HR</option><option>Sales</option><option>Logistika</option><option>Vedení</option>
+  </select>
+  <select id="flvl" onchange="render()">
+    <option value="">Všechny úrovně</option>
+    <option value="director">Director / C-level</option>
+    <option value="head">Head / Manažer</option>
+    <option value="teamleader">Teamleader</option>
+    <option value="specialist">Specialist</option>
+  </select>
+  <select id="fch" onchange="render()">
+    <option value="">Všechny záznamy</option>
+    <option value="1">Jen ručně upravené</option>
+  </select>
+</div>
+
+<div class="note">💡 Klikněte na semafor ve sloupci <strong>Po kalibraci</strong> pro ruční úpravu. Změna vyžaduje odůvodnění a bude označena před C-level schválením.</div>
+
+<div class="tw">
+  <table>
+    <thead>
+      <tr>
+        <th onclick="sortBy('name')">Jméno ↕</th>
+        <th onclick="sortBy('dept')">Oddělení ↕</th>
+        <th>Úroveň</th>
+        <th onclick="sortBy('score')">Skóre ↕</th>
+        <th>Systém (360°)</th>
+        <th>Po kalibraci</th>
+        <th>Poznámka / odůvodnění</th>
+      </tr>
+    </thead>
+    <tbody id="tb"></tbody>
+  </table>
+</div>
+<div class="pager">
+  <span id="pginfo"></span>
+  <button class="pbtn" id="pprev" onclick="chPg(-1)">← Předchozí</button>
+  <button class="pbtn" id="pnext" onclick="chPg(1)">Další →</button>
+</div>
+
+<div class="by-dept">
+  <h2>Rozložení semaforů dle oddělení</h2>
+  <div id="dept-chart"></div>
+</div>
+
+</div><!-- /main -->
+
+<!-- MODAL -->
+<div class="overlay" id="ov" onclick="if(event.target===this)closeM()">
+  <div class="modal">
+    <div class="modal-title" id="mname">Kalibrace</div>
+    <div class="ml">Systémový výsledek (ze 360° hodnocení)</div>
+    <div id="msys"></div>
+    <div class="ml">Nový semafor po kalibraci</div>
+    <div class="mpills">
+      <button class="mp" id="mg" onclick="msel('green')"><span class="dot dg"></span> Zelená</button>
+      <button class="mp" id="my" onclick="msel('yellow')"><span class="dot dy"></span> Žlutá</button>
+      <button class="mp" id="mr" onclick="msel('red')"><span class="dot dr"></span> Červená</button>
+    </div>
+    <div class="ml">Odůvodnění změny <span style="color:var(--red)">*</span></div>
+    <textarea id="mreason" placeholder="Proč se semafor mění? Co 360° systém nezachytil? (kontextové informace, situace v týmu, projekt...)"></textarea>
+    <div class="mac">
+      <button class="btn" onclick="closeM()">Zrušit</button>
+      <button class="btn btn-p" onclick="saveM()">Uložit kalibraci</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────
+function rng(seed){let s=seed;return()=>{s=(s*1664525+1013904223)&0xffffffff;return(s>>>0)/4294967295}}
+
+const PEOPLE=[
+  {name:'Beneš Martin',dept:'Vedení',pozice:'CEO',level:'director'},
+  {name:'David Vantuch',dept:'Vedení',pozice:'COO',level:'director'},
+  {name:'Kellerová Jana',dept:'HR',pozice:'CHR',level:'director'},
+  {name:'Němčík Erik',dept:'Finance',pozice:'CFO',level:'director'},
+  {name:'Libor Hudeček',dept:'Sales',pozice:'CBDO',level:'director'},
+  {name:'Mates Jakub',dept:'Sales',pozice:'CCO',level:'director'},
+  {name:'Hromádko Martin',dept:'IT',pozice:'CTO',level:'director'},
+  {name:'Hynková Lucie',dept:'Customer Relations',pozice:'CCR',level:'director'},
+  {name:'Kubaščíková Petra',dept:'Customer Relations',pozice:'Head of L2 Support',level:'head'},
+  {name:'Markéta Němečková',dept:'Customer Relations',pozice:'Head of Customer Service',level:'head'},
+  {name:'Vrbová Andrea',dept:'Customer Relations',pozice:'Head of RMA',level:'head'},
+  {name:'Martin Dechet',dept:'Finance',pozice:'Data Manager',level:'head'},
+  {name:'Klára Mojžíšová',dept:'Sales',pozice:'Head of Subscription',level:'head'},
+  {name:'Horňás Milan',dept:'Logistika',pozice:'Head of Logistics',level:'head'},
+  {name:'Navrátil Miroslav',dept:'IT',pozice:'Core Systems Eng. Manager',level:'head'},
+  {name:'Valenta Jan',dept:'OPS',pozice:'DC Manager UNL',level:'head'},
+  {name:'Filip Koníček',dept:'OPS',pozice:'Manažer DeA',level:'head'},
+  {name:'Vlasta Neradová',dept:'OPS',pozice:'Manažer e-com Allegro',level:'head'},
+  {name:'Kalvodová Daniela',dept:'OPS',pozice:'DC Manager PRG',level:'head'},
+  {name:'Diana Semerová',dept:'OPS',pozice:'Outbound Manažer',level:'head'},
+  {name:'Zavřelová Romana',dept:'OPS',pozice:'Facility Manager',level:'head'},
+  {name:'Košťálová Lenka',dept:'OPS',pozice:'Vedoucí Oddělení',level:'head'},
+  {name:'Nováková Daniela',dept:'Customer Relations',pozice:'Customer Service TL',level:'teamleader'},
+  {name:'Antonyová Helena',dept:'Customer Relations',pozice:'TL RMA',level:'teamleader'},
+  {name:'Dymyd Liudmyla',dept:'Customer Relations',pozice:'TL Allegro',level:'teamleader'},
+  {name:'Radek Brant',dept:'Sales',pozice:'Teamleader',level:'teamleader'},
+  {name:'Hronek Pavel',dept:'IT',pozice:'Integrations TL',level:'teamleader'},
+  {name:'Forche Tomáš',dept:'IT',pozice:'Product TL',level:'teamleader'},
+  {name:'Michaela Žekovová',dept:'IT',pozice:'QA TL',level:'teamleader'},
+  {name:'Horecký Filip',dept:'IT',pozice:'Infrastructure TL',level:'teamleader'},
+  {name:'Jarčík Jan',dept:'IT',pozice:'Frontend TL',level:'teamleader'},
+  {name:'Novotný Jan',dept:'IT',pozice:'DevOps TL',level:'teamleader'},
+  {name:'Lucie Stejskalová',dept:'OPS',pozice:'Vedoucí Expedice',level:'teamleader'},
+  {name:'Marta Haborets',dept:'OPS',pozice:'Teamleader',level:'teamleader'},
+  {name:'Chuiko Olga',dept:'OPS',pozice:'TL',level:'teamleader'},
+  {name:'Beňo Milan',dept:'OPS',pozice:'TL',level:'teamleader'},
+  {name:'Šaržíková Anna',dept:'OPS',pozice:'Vedoucí Expedice/příjem',level:'teamleader'},
+  {name:'Majcharčík Štěpán',dept:'OPS',pozice:'TL',level:'teamleader'},
+  {name:'Maštalíř Jan',dept:'OPS',pozice:'TL',level:'teamleader'},
+  {name:'Machová Anna',dept:'OPS',pozice:'TL',level:'teamleader'},
+  {name:'Platil David',dept:'OPS',pozice:'Vedoucí Allegro',level:'teamleader'},
+  {name:'Romaniuk Tetiana',dept:'OPS',pozice:'Vedoucí Aktin',level:'teamleader'},
+  {name:'Rezková Jana',dept:'OPS',pozice:'Vedoucí B2B skladu',level:'teamleader'},
+  {name:'Valery Miliutkin',dept:'OPS',pozice:'Vedoucí T4S/Mix',level:'teamleader'},
+  {name:'Kazda Dušan',dept:'OPS',pozice:'TL T4S+Mix',level:'teamleader'},
+  {name:'Tytarenko Alla',dept:'OPS',pozice:'TL Allegro',level:'teamleader'},
+  {name:'Suda Miroslav',dept:'OPS',pozice:'TL',level:'teamleader'},
+  {name:'Tománek Jakub',dept:'OPS',pozice:'TL',level:'teamleader'},
+  {name:'Veselý Miroslav',dept:'OPS',pozice:'TL',level:'teamleader'},
+  {name:'Grigory Somkin',dept:'OPS',pozice:'TL noční',level:'teamleader'},
+  {name:'Komers Marek',dept:'OPS',pozice:'TL',level:'teamleader'},
+  {name:'Laurentiu Butuc',dept:'OPS',pozice:'TL',level:'teamleader'},
+  {name:'Litun Szilvia',dept:'OPS',pozice:'TL',level:'teamleader'},
+  {name:'Strelchuk Artur',dept:'OPS',pozice:'TL',level:'teamleader'},
+  {name:'Litun Andrii',dept:'OPS',pozice:'TL',level:'teamleader'},
+  {name:'Hulenko Nikoletta',dept:'OPS',pozice:'TL',level:'teamleader'},
+  {name:'Maksym Shevchuk',dept:'OPS',pozice:'Vedoucí BigBox',level:'teamleader'},
+  {name:'Tomáš Flaischer',dept:'OPS',pozice:'TL',level:'teamleader'},
+  {name:'Skotsen Tatyana',dept:'OPS',pozice:'TL',level:'teamleader'},
+  {name:'Yulia Balak',dept:'OPS',pozice:'TL Inventury',level:'teamleader'},
+  {name:'Viorica Rogač',dept:'OPS',pozice:'TL AKTIN',level:'teamleader'},
+  {name:'Klepáčková Denisa',dept:'OPS',pozice:'Vedoucí Oddělení',level:'teamleader'},
+  {name:'Nazarchuk Oleksandr',dept:'OPS',pozice:'Vedoucí Expedice',level:'teamleader'},
+  {name:'Martin Polášek',dept:'Customer Relations',pozice:'L2 Support Specialist',level:'specialist'},
+  {name:'Martina Bury',dept:'Customer Relations',pozice:'L2 Support Specialist',level:'specialist'},
+  {name:'Šimík Jakub',dept:'Customer Relations',pozice:'L2 Support Specialist',level:'specialist'},
+  {name:'Sokolová Katka',dept:'Customer Relations',pozice:'L2 Integration Specialist',level:'specialist'},
+  {name:'Karolína Košťálová',dept:'Customer Relations',pozice:'Spec. zákazn. servisu',level:'specialist'},
+  {name:'Babjaková Miroslava',dept:'Customer Relations',pozice:'Spec. zákazn. servisu',level:'specialist'},
+  {name:'Hrdinová Kristýna',dept:'Customer Relations',pozice:'Spec. zákazn. servisu',level:'specialist'},
+  {name:'Hájková Kamila',dept:'Customer Relations',pozice:'Spec. zákazn. servisu',level:'specialist'},
+  {name:'Dolejšková Barbora',dept:'Customer Relations',pozice:'Spec. zákazn. servisu',level:'specialist'},
+  {name:'Gaždová Barbora',dept:'Customer Relations',pozice:'Spec. zákazn. servisu',level:'specialist'},
+  {name:'Zaslavskii Konstantin',dept:'Customer Relations',pozice:'Spec. zákazn. servisu Allegro',level:'specialist'},
+  {name:'Kučerová Natálie',dept:'Customer Relations',pozice:'Spec. zákazn. servisu Allegro',level:'specialist'},
+  {name:'Lopatová Eva',dept:'Customer Relations',pozice:'Spec. zákazn. servisu',level:'specialist'},
+  {name:'Teichmann Tomáš',dept:'Customer Relations',pozice:'Allegro Support',level:'specialist'},
+  {name:'Elizaveta Zavialová',dept:'HR',pozice:'Expert User/školení',level:'specialist'},
+  {name:'Chrobáková Michaela',dept:'HR',pozice:'HR Specialist',level:'specialist'},
+  {name:'Petráková Lenka',dept:'HR',pozice:'HRBP OPS',level:'specialist'},
+  {name:'Gabriela Stojková',dept:'HR',pozice:'Mzdová účetní',level:'specialist'},
+  {name:'Čutková Stanislava',dept:'HR',pozice:'Office Manager',level:'specialist'},
+  {name:'Bočková Martina',dept:'Finance',pozice:'Spec. fakturace / PO MailBill',level:'specialist'},
+  {name:'Šmejkalová Světlana',dept:'Finance',pozice:'Hlavní účetní',level:'specialist'},
+  {name:'Ilina Olena',dept:'Finance',pozice:'Junior Data Analyst',level:'specialist'},
+  {name:'Němec Ondřej',dept:'Finance',pozice:'Data Analyst',level:'specialist'},
+  {name:'Mamica Viktor',dept:'Finance',pozice:'Data Analyst',level:'specialist'},
+  {name:'Mučková Jana',dept:'Finance',pozice:'Junior účetní',level:'specialist'},
+  {name:'Suja Ladislav',dept:'Finance',pozice:'Treasury Manager',level:'specialist'},
+  {name:'Kříž Zdeněk',dept:'Finance',pozice:'Financial Analyst',level:'specialist'},
+  {name:'Mrskošová Petra',dept:'Finance',pozice:'Financial Analyst',level:'specialist'},
+  {name:'Nejezchlebová Barbora',dept:'Sales',pozice:'Obchodník',level:'specialist'},
+  {name:'Nevláčil Bronislav',dept:'Sales',pozice:'Obchodník',level:'specialist'},
+  {name:'Rauner Petr',dept:'Sales',pozice:'Obchodník',level:'specialist'},
+  {name:'Vodičková Nikola',dept:'Sales',pozice:'Obchodník',level:'specialist'},
+  {name:'Froňková Kateřina',dept:'Sales',pozice:'Obchodník',level:'specialist'},
+  {name:'Šírová Jana',dept:'Sales',pozice:'B2B Koordinátor',level:'specialist'},
+  {name:'Kurincová Kristýna',dept:'Sales',pozice:'Account Manager',level:'specialist'},
+  {name:'Divoký Aleš',dept:'Sales',pozice:'KAM',level:'specialist'},
+  {name:'Marcela Bartošová',dept:'Logistika',pozice:'Logistika Support',level:'specialist'},
+  {name:'Václav Kůrka',dept:'Logistika',pozice:'Doprava data',level:'specialist'},
+  {name:'Trča Filip',dept:'IT',pozice:'Projektový Manager',level:'specialist'},
+  {name:'David Rybár',dept:'IT',pozice:'SW Engineer',level:'specialist'},
+  {name:'Hazda Adam',dept:'IT',pozice:'Tech Lead',level:'specialist'},
+  {name:'Krupa Milan',dept:'IT',pozice:'SW Engineer',level:'specialist'},
+  {name:'Novák Jiří',dept:'IT',pozice:'SW Engineer',level:'specialist'},
+  {name:'Oppelt Daniel',dept:'IT',pozice:'SW Engineer',level:'specialist'},
+  {name:'Janosdeak Patrik',dept:'IT',pozice:'Tech Lead',level:'specialist'},
+  {name:'Matoušek Ivo',dept:'IT',pozice:'SW Engineer',level:'specialist'},
+  {name:'Tichý Michael',dept:'IT',pozice:'SW Engineer',level:'specialist'},
+  {name:'Šitavanc Adam',dept:'IT',pozice:'SW Engineer',level:'specialist'},
+  {name:'Luboš Klíma',dept:'IT',pozice:'SW Engineer',level:'specialist'},
+  {name:'Ondra Belza',dept:'IT',pozice:'Tech Lead',level:'specialist'},
+  {name:'Jan Kondler',dept:'IT',pozice:'SW Engineer',level:'specialist'},
+  {name:'Košek Tadeáš',dept:'IT',pozice:'SW Engineer',level:'specialist'},
+  {name:'Zajíček Šimon',dept:'IT',pozice:'SW Engineer',level:'specialist'},
+  {name:'Jakub Myšák',dept:'IT',pozice:'Integration PM',level:'specialist'},
+  {name:'Trnka Tomáš',dept:'IT',pozice:'Product Manager',level:'specialist'},
+  {name:'Váňa Dominik',dept:'IT',pozice:'Product Manager',level:'specialist'},
+  {name:'Kluček Petr',dept:'IT',pozice:'QA Engineer',level:'specialist'},
+  {name:'Makešová Věra',dept:'IT',pozice:'QA Engineer',level:'specialist'},
+  {name:'Fomicheva Olga',dept:'IT',pozice:'QA Engineer',level:'specialist'},
+  {name:'Kulčár Peter',dept:'IT',pozice:'QA Engineer',level:'specialist'},
+  {name:'Rosenbaum Michal',dept:'IT',pozice:'HW Specialista',level:'specialist'},
+  {name:'Vais Jan',dept:'IT',pozice:'IT Administrátor',level:'specialist'},
+  {name:'Vavrek Jakub',dept:'IT',pozice:'IT Administrátor',level:'specialist'},
+  {name:'Kerechanyn Mykhailo',dept:'IT',pozice:'Frontend Developer',level:'specialist'},
+  {name:'Adam Šimo',dept:'IT',pozice:'DevOps Engineer',level:'specialist'},
+  {name:'Königová Alexandra',dept:'OPS',pozice:'Support OO Specialist',level:'specialist'},
+  {name:'Burian Matěj',dept:'OPS',pozice:'Operation & Order Specialist',level:'specialist'},
+  {name:'Radka Králová',dept:'OPS',pozice:'Reklamační Specialista',level:'specialist'},
+  {name:'Domashevska Oksana',dept:'OPS',pozice:'Skladový Specialista',level:'specialist'},
+  {name:'Zavřel Lukáš',dept:'OPS',pozice:'WH Proces Specialist',level:'specialist'},
+  {name:'Viktoria Kolyada',dept:'OPS',pozice:'Koordinátor Kapacit',level:'specialist'},
+  {name:'Hozák Tomáš',dept:'OPS',pozice:'Fulfillment Data Quality Spec.',level:'specialist'},
+  {name:'Savytska Elvira',dept:'OPS',pozice:'Fulfillment Data Quality Spec.',level:'specialist'},
+  {name:'Jakub Hradil',dept:'OPS',pozice:'Stock Manager',level:'specialist'},
+  {name:'Steško Eduard',dept:'OPS',pozice:'Obaly nákup',level:'specialist'},
+];
+
+const DIST={director:[.78,.15,.07],head:[.65,.25,.10],teamleader:[.55,.30,.15],specialist:[.50,.30,.20]};
+const SLBL={green:'Zelená',yellow:'Žlutá',red:'Červená'};
+const SCLS={green:'pg',yellow:'py',red:'pr'};
+const LVLL={director:'Director',head:'Head',teamleader:'Teamleader',specialist:'Specialist'};
+
+const data = PEOPLE.map((p,i)=>{
+  const r=rng(i*7919+13);
+  const d=DIST[p.level];
+  const v=r();
+  const sys=v<d[0]?'green':v<d[0]+d[1]?'yellow':'red';
+  const base=sys==='green'?3.5+r()*1.4:sys==='yellow'?2.5+r()*1.0:1.5+r()*1.0;
+  const score=Math.round(Math.min(5,Math.max(1,base))*10)/10;
+  return{...p,score,sys,cal:sys,reason:'',changed:false};
+});
+
+// Force Kellerová to green for demo consistency
+const kj=data.find(d=>d.name==='Kellerová Jana');
+if(kj){kj.sys='green';kj.cal='green';kj.score=3.9;}
+
+let semFlt='all', curPg=1, sortKey='name', sortDir=1;
+const PS=25;
+let mIdx=null, mSel=null;
+
+function summ(){
+  const g=data.filter(d=>d.cal==='green').length;
+  const y=data.filter(d=>d.cal==='yellow').length;
+  const r=data.filter(d=>d.cal==='red').length;
+  const t=data.length;
+  document.getElementById('n-all').textContent=t;
+  document.getElementById('n-g').textContent=g; document.getElementById('p-g').textContent=Math.round(g/t*100)+'% zaměstnanců';
+  document.getElementById('n-y').textContent=y; document.getElementById('p-y').textContent=Math.round(y/t*100)+'% zaměstnanců';
+  document.getElementById('n-r').textContent=r; document.getElementById('p-r').textContent=Math.round(r/t*100)+'% zaměstnanců';
+  document.getElementById('dg').style.width=Math.round(g/t*100)+'%';
+  document.getElementById('dy').style.width=Math.round(y/t*100)+'%';
+  document.getElementById('dr').style.width=Math.round(r/t*100)+'%';
+  const ch=data.filter(d=>d.changed).length;
+  const bn=document.getElementById('banner');
+  if(ch>0){bn.classList.add('show');document.getElementById('banner-txt').textContent=ch+' záznamů ručně kalibrováno — čeká na C-level schválení';}
+  else bn.classList.remove('show');
+  renderDeptChart();
+}
+
+function flt(s){
+  semFlt=s; curPg=1;
+  ['all','green','yellow','red'].forEach(x=>{
+    document.getElementById('c-'+x).className='card'+(s===x?' active-'+(x==='all'?'all':x[0]):'');
+  });
+  render();
+}
+
+function getFiltered(){
+  const q=document.getElementById('srch').value.toLowerCase();
+  const dept=document.getElementById('fdept').value;
+  const lvl=document.getElementById('flvl').value;
+  const chonly=document.getElementById('fch').value==='1';
+  return data.filter(d=>{
+    if(semFlt!=='all'&&d.cal!==semFlt)return false;
+    if(q&&!d.name.toLowerCase().includes(q)&&!d.pozice.toLowerCase().includes(q)&&!d.dept.toLowerCase().includes(q))return false;
+    if(dept&&d.dept!==dept)return false;
+    if(lvl&&d.level!==lvl)return false;
+    if(chonly&&!d.changed)return false;
+    return true;
+  }).sort((a,b)=>{
+    let av=a[sortKey],bv=b[sortKey];
+    if(typeof av==='string')return sortDir*av.localeCompare(bv,'cs');
+    return sortDir*(av-bv);
+  });
+}
+
+function sortBy(k){if(sortKey===k)sortDir*=-1;else{sortKey=k;sortDir=1;}render();}
+
+function render(){
+  const f=getFiltered();
+  const s=(curPg-1)*PS;
+  const page=f.slice(s,s+PS);
+  document.getElementById('tb').innerHTML=page.map(d=>{
+    const gi=data.indexOf(d);
+    const sw=Math.round(d.score/5*100);
+    const sc=d.cal==='green'?'#2e7d32':d.cal==='yellow'?'#f59e0b':'#E24B4A';
+    const shortReason=d.reason?d.reason.slice(0,45)+(d.reason.length>45?'…':''):'';
+    return`<tr>
+      <td><strong>${d.name}</strong>${d.changed?'<span class="chbadge">upraveno</span>':''}</td>
+      <td style="font-size:12px;color:#555">${d.dept}<br><span style="font-size:11px;color:#888">${d.pozice}</span></td>
+      <td><span class="lvl-badge">${LVLL[d.level]}</span></td>
+      <td><span class="bar-w"><span class="bar-f" style="width:${sw}%;background:${sc}"></span></span>${d.score.toFixed(1)}</td>
+      <td><span class="pill ${SCLS[d.sys]}" style="opacity:.65;cursor:default">${SLBL[d.sys]}</span></td>
+      <td><button class="pill ${SCLS[d.cal]}" onclick="openM(${gi})">${SLBL[d.cal]} ✏️</button></td>
+      <td style="font-size:11px;color:#666">${shortReason}</td>
+    </tr>`;
+  }).join('');
+  const tot=f.length, pages=Math.ceil(tot/PS);
+  document.getElementById('pginfo').textContent=`${s+1}–${Math.min(s+PS,tot)} z ${tot}`;
+  document.getElementById('pprev').disabled=curPg<=1;
+  document.getElementById('pnext').disabled=curPg>=pages;
+}
+
+function chPg(d){const f=getFiltered();const pages=Math.ceil(f.length/PS);curPg=Math.max(1,Math.min(pages,curPg+d));render();}
+
+function openM(i){
+  mIdx=i; mSel=data[i].cal;
+  document.getElementById('mname').textContent=data[i].name+' — kalibrace semaforu';
+  document.getElementById('msys').innerHTML=`<span class="pill ${SCLS[data[i].sys]}" style="opacity:.7;cursor:default">${SLBL[data[i].sys]}</span> <span style="font-size:12px;color:#888;margin-left:8px">skóre 360°: ${data[i].score.toFixed(1)}/5.0</span>`;
+  document.getElementById('mreason').value=data[i].reason||'';
+  document.getElementById('mreason').style.borderColor='';
+  upPills();
+  document.getElementById('ov').classList.add('open');
+}
+function closeM(){document.getElementById('ov').classList.remove('open');mIdx=null;}
+function msel(s){mSel=s;upPills();}
+function upPills(){
+  ['green','yellow','red'].forEach(s=>{
+    const el=document.getElementById(s==='green'?'mg':s==='yellow'?'my':'mr');
+    el.className='mp'+(mSel===s?' s'+s[0]:'');
+  });
+}
+function saveM(){
+  if(mIdx===null)return;
+  const reason=document.getElementById('mreason').value.trim();
+  const d=data[mIdx];
+  if(mSel!==d.sys&&!reason){
+    document.getElementById('mreason').style.borderColor='#c62828';
+    document.getElementById('mreason').placeholder='Odůvodnění je povinné při změně semaforu!';
+    return;
+  }
+  d.cal=mSel; d.reason=reason; d.changed=(mSel!==d.sys);
+  closeM(); summ(); render();
+}
+
+function renderDeptChart(){
+  const depts=[...new Set(data.map(d=>d.dept))].sort();
+  document.getElementById('dept-chart').innerHTML=depts.map(dept=>{
+    const dd=data.filter(d=>d.dept===dept);
+    const g=dd.filter(d=>d.cal==='green').length;
+    const y=dd.filter(d=>d.cal==='yellow').length;
+    const r=dd.filter(d=>d.cal==='red').length;
+    const t=dd.length;
+    const gw=Math.round(g/t*100), yw=Math.round(y/t*100), rw=Math.round(r/t*100);
+    return`<div class="dept-row">
+      <div class="dept-name">${dept} <span style="font-size:11px;color:#888">(${t})</span></div>
+      <div class="dept-bar-wrap">
+        ${g?`<div class="dept-seg" style="width:${gw}%;background:#2e7d32">${g>1?g:''}</div>`:''}
+        ${y?`<div class="dept-seg" style="width:${yw}%;background:#f59e0b">${y>1?y:''}</div>`:''}
+        ${r?`<div class="dept-seg" style="width:${rw}%;background:#E24B4A">${r>1?r:''}</div>`:''}
+      </div>
+      <div class="dept-nums">
+        <span class="dept-num gn">${g}Z</span>
+        <span class="dept-num yn">${y}Ž</span>
+        <span class="dept-num rn">${r}Č</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function doExport(){
+  const rows=[['Jméno','Oddělení','Pozice','Úroveň','Skóre 360°','Systémový semafor','Semafor po kalibraci','Ručně změněno','Odůvodnění']];
+  data.forEach(d=>rows.push([d.name,d.dept,d.pozice,d.level,d.score.toFixed(1),SLBL[d.sys],SLBL[d.cal],d.changed?'ANO':'NE',d.reason||'']));
+  const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(csv);
+  a.download='kalibrace_360_mailstep_2026.csv';a.click();
+}
+
+function printReport(){window.print();}
+
+summ(); render();
+</script>
+</body>
+</html>
